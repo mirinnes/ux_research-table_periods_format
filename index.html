@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Table period formats · UX Research</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          Roboto, sans-serif;
+        background: #f5f6f8;
+        color: #1f2328;
+      }
+
+      main {
+        width: 100%;
+        text-align: center;
+        padding: 2rem;
+      }
+
+      h1 {
+        font-size: clamp(1.75rem, 4vw, 2.75rem);
+        font-weight: 600;
+        margin-bottom: 1rem;
+      }
+
+      button {
+        font: inherit;
+        font-size: 1.125rem;
+        font-weight: 500;
+        padding: 0.875rem 2rem;
+        border: none;
+        border-radius: 8px;
+        background: #2563eb;
+        color: #fff;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      button:hover {
+        background: #1d4ed8;
+      }
+      button:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 2px;
+      }
+
+      button.secondary {
+        background: #fff;
+        color: #1f2328;
+        border: 1px solid #d0d7de;
+      }
+      button.secondary:hover {
+        background: #f3f4f6;
+      }
+
+      #back {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        z-index: 10;
+        font-size: 0.875rem;
+        padding: 0.5rem 1rem;
+      }
+
+      #timer {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 10;
+        min-width: 5.5rem;
+        padding: 0.5rem 1rem;
+        border: 1px solid #1f2328;
+        border-radius: 8px;
+        background: #fff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      /* "UX Research" sits at the bottom of the start page, just a shade off the background */
+      .watermark {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 20px;
+        text-align: center;
+        pointer-events: none;
+      }
+      .watermark p {
+        font-size: clamp(2rem, 4vw, 3rem);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+        color: #dde3ec;
+        user-select: none;
+      }
+      .watermark a {
+        pointer-events: auto;
+        font-size: 0.875rem;
+        color: #a9b4c4;
+        text-decoration: none;
+      }
+      .watermark a:hover {
+        color: #6b7a90;
+        text-decoration: underline;
+      }
+
+      /* ---------- Briefing ---------- */
+      #briefing-screen {
+        max-width: 48rem;
+        margin: 0 auto;
+      }
+      .briefing-lead {
+        font-size: 1.125rem;
+        color: #444c56;
+        margin-bottom: 1.25rem;
+      }
+      .briefing-question {
+        font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+        font-weight: 600;
+        line-height: 1.25;
+        margin-bottom: 2.5rem;
+      }
+
+      #description {
+        max-width: 44rem;
+        margin: 0 auto 2rem;
+        font-size: 1.125rem;
+        line-height: 1.5;
+        color: #444c56;
+      }
+
+      /* ---------- Table screen ---------- */
+      body:has(#table-screen:not([hidden])),
+      body:has(#results-screen:not([hidden])) {
+        background: #fff;
+        align-items: flex-start;
+      }
+
+      #table-screen,
+      #results-screen {
+        margin-top: 48px;
+      }
+
+      #table-screen {
+        text-align: left;
+        max-width: 1400px;
+        margin-left: auto;
+        margin-right: auto;
+        overflow-x: auto;
+        padding: 4px 10px 16px;
+      }
+
+      .table-wrap {
+        width: max-content;
+        margin: 0 auto;
+      }
+
+      #progress {
+        text-align: right;
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: #b4bcc8;
+        margin-top: 16px;
+      }
+
+      .grid-table {
+        width: max-content;
+        margin: 0 auto;
+        font-size: 14px;
+        color: #1a1f36;
+      }
+
+      .row {
+        display: grid;
+        align-items: center;
+        padding: 0 12px;
+      }
+
+      .row > div {
+        padding: 0 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .row.header {
+        background: #e8effa;
+        border-radius: 4px;
+        height: 40px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      .row.data {
+        height: 40px;
+        background: #fff;
+        border-radius: 3px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12),
+          0 0 1px rgba(16, 24, 40, 0.08);
+        margin-bottom: 4px;
+      }
+
+      .grid-table.tall .row.data {
+        height: 56px;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+      }
+      .stack strong {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .stack span {
+        font-size: 12px;
+        color: #6b7280;
+      }
+
+      .muted {
+        color: #6b7280;
+      }
+
+      /* ---------- Question ---------- */
+      .question {
+        border: none;
+        width: max-content;
+        max-width: 100%;
+        margin: 0 auto 32px;
+        text-align: center;
+      }
+
+      .question legend {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0 auto 20px;
+        padding: 0 8px;
+      }
+
+      .options {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .option {
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 12px 20px;
+        border: 1px solid #d0d7de;
+        border-radius: 8px;
+        background: #fff;
+        font-size: 15px;
+        cursor: pointer;
+      }
+
+      .option:hover {
+        border-color: #2563eb;
+      }
+      .option:has(input:checked) {
+        border-color: #2563eb;
+        background: #eff4ff;
+      }
+      /* Hide the radio circle but keep it usable by keyboard and screen readers */
+      .option input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+      }
+      .option:has(input:focus-visible) {
+        outline: 3px solid #93c5fd;
+        outline-offset: 2px;
+      }
+
+      .question:disabled .option {
+        cursor: default;
+      }
+      .question:disabled .option:not(.correct, .wrong):hover {
+        border-color: #d0d7de;
+      }
+      .question .option.correct {
+        border-color: #16a34a;
+        background: #ecfdf3;
+        color: #166534;
+      }
+      .question .option.wrong {
+        border-color: #dc2626;
+        background: #fef2f2;
+        color: #991b1b;
+        cursor: default;
+      }
+
+      #feedback {
+        min-height: 1.5em;
+        margin-top: 20px;
+        font-size: 1.125rem;
+        font-weight: 600;
+      }
+      #feedback.correct {
+        color: #166534;
+      }
+      #feedback.wrong {
+        color: #991b1b;
+      }
+
+      .next-wrap {
+        text-align: center;
+        margin-top: 20px;
+      }
+
+      /* ---------- Results ---------- */
+      #results-screen h1 {
+        margin-bottom: 24px;
+      }
+
+      .results-table {
+        margin: 0 auto 24px;
+        border-collapse: collapse;
+        font-size: 15px;
+        text-align: left;
+      }
+      .results-table th,
+      .results-table td {
+        padding: 10px 16px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .results-table th {
+        background: #e8effa;
+        font-weight: 600;
+      }
+      .results-table td.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .results-table tr.fastest td {
+        background: #ecfdf3;
+      }
+      .results-table tbody tr {
+        cursor: pointer;
+      }
+      .results-table tbody tr:hover td {
+        background: #f3f6fb;
+      }
+      .results-table tbody tr.fastest:hover td {
+        background: #dcfce7;
+      }
+      .results-table tbody tr:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: -3px;
+      }
+      .results-table tbody tr.selected td {
+        background: #e8effa;
+        font-weight: 600;
+      }
+
+      .preview {
+        margin-top: 48px;
+        text-align: left;
+        overflow-x: auto;
+        padding: 4px 10px 16px;
+      }
+      #preview-hint {
+        text-align: center;
+        font-size: 0.875rem;
+        color: #9aa4b2;
+      }
+
+      .results-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="back" class="secondary" type="button" hidden>← Back</button>
+    <div id="timer" hidden aria-label="Elapsed time">0.0 s</div>
+
+    <main>
+      <section id="intro-screen">
+        <h1>Table period formats</h1>
+        <p id="description">
+          Find the unavailability starting in one hour.<br />What's its reason?
+        </p>
+        <button id="start-game" type="button">Start game</button>
+        <footer class="watermark">
+          <p aria-hidden="true">UX Research</p>
+          <a href="https://www.linkedin.com/in/mirandaines/" target="_blank" rel="noopener noreferrer">by mirinnes</a>
+        </footer>
+      </section>
+
+      <!-- Briefing: lets people take in the question before the first timer starts -->
+      <section id="briefing-screen" hidden>
+        <p class="briefing-lead">How fast can you answer...</p>
+        <p class="briefing-question">
+          What's the reason for the unavailability starting in one hour?
+        </p>
+        <button id="begin" type="button">Ready!</button>
+      </section>
+
+      <section id="table-screen" hidden>
+        <fieldset class="question">
+          <legend>
+            What's the reason for the unavailability starting in one hour?
+          </legend>
+          <div class="options" id="options"></div>
+          <p id="feedback" role="status" aria-live="polite"></p>
+        </fieldset>
+
+        <!-- Shares the table's width so the counter lines up with its right edge -->
+        <div class="table-wrap">
+          <div class="grid-table" id="grid-table" role="table" aria-label="Unavailabilities"></div>
+          <p id="progress"></p>
+        </div>
+
+        <!-- Outside the fieldset: the fieldset gets disabled once answered, which would disable this too -->
+        <div class="next-wrap" id="next-wrap" hidden>
+          <button id="next" type="button">Next</button>
+        </div>
+      </section>
+
+      <section id="results-screen" hidden>
+        <h1>Results</h1>
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Design</th>
+              <th>Time</th>
+              <th>Wrong tries</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+        <div class="results-actions">
+          <button id="copy-results" type="button" class="secondary">Copy results</button>
+          <button id="restart" type="button">Start again</button>
+        </div>
+
+        <div class="preview">
+          <p id="preview-hint">Click a row to see that design</p>
+          <div class="grid-table" id="preview-table" role="table" aria-label="Design preview" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // ---------- Formatting helpers ----------
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+      const HOUR = 60 * 60 * 1000
+      const DAY = 24 * HOUR
+
+      const pad = (n) => String(n).padStart(2, "0")
+      const fmtDate = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`
+      const fmtDateY = (d) => `${fmtDate(d)} ${d.getFullYear()}`
+      const fmtTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+      const fmtCreated = (d) => `${fmtDateY(d)}, ${fmtTime(d)}`
+      const sameDay = (a, b) => a.toDateString() === b.toDateString()
+
+      function dayLabel(d, now) {
+        const startOfDay = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+        const diff = Math.round((startOfDay(d) - startOfDay(new Date(now))) / DAY)
+        if (diff === 0) return "Today"
+        if (diff === 1) return "Tomorrow"
+        if (diff === -1) return "Yesterday"
+        return fmtDate(d)
+      }
+
+      // 90 min -> "1 h 30 min", 25 h -> "1 d 1 h"
+      function fmtSpan(ms) {
+        let min = Math.round(Math.abs(ms) / 60000)
+        const d = Math.floor(min / 1440)
+        min -= d * 1440
+        const h = Math.floor(min / 60)
+        const m = min - h * 60
+        const parts = []
+        if (d) parts.push(`${d} d`)
+        if (h) parts.push(`${h} h`)
+        if (m) parts.push(`${m} min`)
+        return parts.join(" ") || "0 min"
+      }
+
+      const fmtRelative = (ms) => (Math.abs(ms) < 60000 ? "now" : ms > 0 ? `in ${fmtSpan(ms)}` : `${fmtSpan(ms)} ago`)
+
+      // ---------- Table designs: each one shows the From/To information differently ----------
+      // headers: labels for the time columns; cols: their widths; cells(): the cell contents.
+      const DESIGNS = [
+        {
+          name: "Separate date and time columns",
+          headers: [{ label: "From", span: 2 }, { label: "To", span: 2 }],
+          cols: [72, 72, 72, 72],
+          cells: (f, t) => [fmtDate(f), fmtTime(f), fmtDate(t), fmtTime(t)],
+        },
+        {
+          name: "From / To with year",
+          headers: [{ label: "From" }, { label: "To" }],
+          cols: [190, 190],
+          cells: (f, t) => [`${fmtDateY(f)}, ${fmtTime(f)}`, `${fmtDateY(t)}, ${fmtTime(t)}`],
+        },
+        {
+          name: "Period sentence with year",
+          headers: [{ label: "Period" }],
+          cols: [400],
+          cells: (f, t) => [`From ${fmtDateY(f)}, ${fmtTime(f)} to ${fmtDateY(t)}, ${fmtTime(t)}`],
+        },
+        {
+          name: "Period sentence without year",
+          headers: [{ label: "Period" }],
+          cols: [310],
+          cells: (f, t) => [`From ${fmtDate(f)}, ${fmtTime(f)} to ${fmtDate(t)}, ${fmtTime(t)}`],
+        },
+        {
+          name: "From / To without year",
+          headers: [{ label: "From" }, { label: "To" }],
+          cols: [150, 150],
+          cells: (f, t) => [`${fmtDate(f)}, ${fmtTime(f)}`, `${fmtDate(t)}, ${fmtTime(t)}`],
+        },
+        {
+          name: "Date window + time window",
+          headers: [{ label: "Datewindow" }, { label: "Timewindow" }],
+          cols: [160, 150],
+          cells: (f, t) => [
+            sameDay(f, t) ? fmtDate(f) : `${fmtDate(f)} - ${fmtDate(t)}`,
+            `${fmtTime(f)} - ${fmtTime(t)}`,
+          ],
+        },
+        // ----- Extra ideas, not in the original screenshot -----
+        {
+          name: "Today / Tomorrow labels",
+          headers: [{ label: "From" }, { label: "To" }],
+          cols: [160, 160],
+          cells: (f, t, now) => [`${dayLabel(f, now)}, ${fmtTime(f)}`, `${dayLabel(t, now)}, ${fmtTime(t)}`],
+        },
+        {
+          name: "Relative time (in 1 h)",
+          headers: [{ label: "Starts" }, { label: "Ends" }],
+          cols: [150, 150],
+          cells: (f, t, now) => [fmtRelative(f - now), fmtRelative(t - now)],
+        },
+        {
+          name: "Start + duration",
+          headers: [{ label: "Start" }, { label: "Duration" }],
+          cols: [150, 120],
+          cells: (f, t) => [`${fmtDate(f)}, ${fmtTime(f)}`, fmtSpan(t - f)],
+        },
+        {
+          name: "Time over date (stacked)",
+          headers: [{ label: "From" }, { label: "To" }],
+          cols: [110, 110],
+          tall: true,
+          cells: (f, t) => [
+            `<div class="stack"><strong>${fmtTime(f)}</strong><span>${fmtDate(f)}</span></div>`,
+            `<div class="stack"><strong>${fmtTime(t)}</strong><span>${fmtDate(t)}</span></div>`,
+          ],
+        },
+      ]
+
+      // ---------- Data ----------
+      // Fixed time slots, in hours relative to "now" when the table appears.
+      // Machines and reasons are shuffled onto them for every table, so remembering the
+      // previous answer doesn't help.
+      const SLOTS = [
+        { key: "target", created: -4, from: 1, to: 2 }, // the answer: starts in exactly 1 h
+        { key: "nextDay", created: -2, from: 25, to: 26 }, // same hours, tomorrow (trap)
+        { key: "ongoing", created: -12, from: -1, to: 0.5 }, // already happening
+        { key: "yesterday", created: -30, from: -23, to: -22 }, // same hours, yesterday
+        { key: "later", created: -48, from: 3, to: 5 },
+        { key: "evening", created: -20, from: 5, to: 7 },
+        { key: "inTwoDays", created: -6, from: 49, to: 50 }, // same hours, 2 days out
+        { key: "inFourDays", created: -72, from: 98, to: 101 },
+      ]
+
+      const MACHINES = [
+        { machine: "battery machine", power: "-8 to 5 MW" },
+        { machine: "battery machine 2", power: "-3 bis 0 MW" },
+        { machine: "machine wind", power: "2.3 MW" },
+        { machine: "Battery 1", power: "-2.3–8.7 MW" },
+        { machine: "Machine solar", power: "2.3 MW" },
+        { machine: "Machine wind", power: "3 MW" },
+        { machine: "Hydro unit 1", power: "5 MW" },
+        { machine: "Gas turbine", power: "-1 to 12 MW" },
+      ]
+
+      const REASONS = ["MAINTAINANCE", "GRID CONSTRAINT", "WEATHER", "FORCED OUTAGE", "ADMINISTRATIVE", "TESTING", "INSPECTION", "UPGRADE"]
+
+      function shuffle(list) {
+        const a = [...list]
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[a[i], a[j]] = [a[j], a[i]]
+        }
+        return a
+      }
+
+      // Builds one round: shuffled rows, the correct reason, and 3 answer options.
+      function buildRound(previousAnswer) {
+        let reasons
+        do reasons = shuffle(REASONS)
+        while (reasons[0] === previousAnswer) // never the same answer twice in a row
+
+        const machines = shuffle(MACHINES)
+        const rows = shuffle(SLOTS.map((slot, i) => ({ ...slot, ...machines[i], reason: reasons[i] })))
+        const byKey = (k) => rows.find((r) => r.key === k).reason
+
+        return {
+          rows,
+          answer: byKey("target"),
+          options: shuffle([byKey("target"), byKey("nextDay"), byKey("ongoing")]),
+        }
+      }
+
+      // ---------- Elements ----------
+      const $ = (id) => document.getElementById(id)
+      const question = document.querySelector(".question")
+      const feedback = $("feedback")
+      const timerEl = $("timer")
+      const nextWrap = $("next-wrap")
+      const nextBtn = $("next")
+
+      // ---------- State ----------
+      let designIndex = 0 // position in this participant's sequence
+      let designOrder = DESIGNS.map((_, i) => i) // shuffled at the start of every game
+      const currentDesign = () => DESIGNS[designOrder[designIndex]]
+      let round = null
+      let wrongTries = 0
+      let results = []
+
+      // ---------- Timer: runs from when the table appears until the correct answer ----------
+      let startTime = 0
+      let timerInterval = null
+      const fmtSeconds = (ms) => `${(ms / 1000).toFixed(1)} s`
+
+      function startTimer() {
+        stopTimer()
+        startTime = performance.now()
+        timerInterval = setInterval(() => {
+          timerEl.textContent = fmtSeconds(performance.now() - startTime)
+        }, 100)
+      }
+
+      function stopTimer() {
+        clearInterval(timerInterval)
+        timerInterval = null
+        const elapsed = performance.now() - startTime
+        timerEl.textContent = fmtSeconds(elapsed)
+        return elapsed
+      }
+
+      // ---------- Rendering ----------
+      // Header + rows for one design. Used by the game and by the results preview.
+      function tableHtml(design, rows, now) {
+        const at = (h) => new Date(now + h * HOUR)
+
+        // Columns: Created at | <design's time columns> | Machine | Available power | Reason
+        const template = [175, ...design.cols, 165, 140, 150].map((w) => `${w}px`).join(" ")
+        const header = design.headers
+          .map((h) => `<div role="columnheader"${h.span ? ` style="grid-column: span ${h.span}"` : ""}>${h.label}</div>`)
+          .join("")
+
+        const body = rows
+          .map((r) => {
+            const timeCells = design
+              .cells(at(r.from), at(r.to), now)
+              .map((c) => `<div role="cell">${c}</div>`)
+              .join("")
+            return `
+              <div class="row data" role="row" style="grid-template-columns:${template}">
+                <div role="cell" class="muted">${fmtCreated(at(r.created))}</div>
+                ${timeCells}
+                <div role="cell" title="${r.machine}">${r.machine}</div>
+                <div role="cell">${r.power}</div>
+                <div role="cell">${r.reason}</div>
+              </div>`
+          })
+          .join("")
+
+        return `
+          <div class="row header" role="row" style="grid-template-columns:${template}">
+            <div role="columnheader">Created at</div>
+            ${header}
+            <div role="columnheader">Machine</div>
+            <div role="columnheader">Available power</div>
+            <div role="columnheader">Reason</div>
+          </div>
+          ${body}`
+      }
+
+      function renderDesign() {
+        const design = currentDesign()
+        const now = Date.now()
+        const at = (h) => new Date(now + h * HOUR)
+        round = buildRound(round && round.answer)
+        wrongTries = 0
+
+        $("progress").textContent = `Table ${designIndex + 1} of ${DESIGNS.length}`
+
+        const table = $("grid-table")
+        table.classList.toggle("tall", !!design.tall)
+        table.innerHTML = tableHtml(design, round.rows, now)
+
+        // Question
+        question.disabled = false
+        feedback.textContent = ""
+        feedback.className = ""
+        $("options").innerHTML = round.options
+          .map((o) => `<label class="option"><input type="radio" name="answer" value="${o}" />${o}</label>`)
+          .join("")
+
+        nextBtn.textContent = designIndex === DESIGNS.length - 1 ? "See results" : "Next"
+        nextWrap.hidden = true
+        timerEl.hidden = true // runs in the background; shown after the correct answer
+        startTimer()
+      }
+
+      function renderResults() {
+        const fastest = Math.min(...results.map((r) => r.ms))
+        $("results-body").innerHTML = results
+          .map(
+            (r, i) => `
+            <tr class="${r.ms === fastest ? "fastest" : ""}" data-i="${i}" tabindex="0" title="Show this design">
+              <td class="num">${i + 1}</td>
+              <td>${r.design}</td>
+              <td class="num">${fmtSeconds(r.ms)}</td>
+              <td class="num">${r.wrongTries}</td>
+            </tr>`
+          )
+          .join("")
+
+        $("preview-hint").hidden = false
+        $("preview-table").hidden = true
+      }
+
+      // ---------- Results preview: one sample row in the chosen design ----------
+      const SAMPLE_ROW = { created: -4, from: 1, to: 2, machine: "Machine solar", power: "2.3 MW", reason: "ADMINISTRATIVE" }
+
+      function showPreview(i) {
+        const design = DESIGNS[results[i].designId]
+        document
+          .querySelectorAll("#results-body tr")
+          .forEach((tr) => tr.classList.toggle("selected", tr.dataset.i === String(i)))
+
+        const table = $("preview-table")
+        table.classList.toggle("tall", !!design.tall)
+        table.innerHTML = tableHtml(design, [SAMPLE_ROW], Date.now())
+        table.hidden = false
+        $("preview-hint").hidden = true
+      }
+
+      $("results-body").addEventListener("click", (e) => {
+        const tr = e.target.closest("tr[data-i]")
+        if (tr) showPreview(Number(tr.dataset.i))
+      })
+      $("results-body").addEventListener("keydown", (e) => {
+        const tr = e.target.closest("tr[data-i]")
+        if (tr && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault()
+          showPreview(Number(tr.dataset.i))
+        }
+      })
+
+      // ---------- Answering ----------
+      question.addEventListener("change", (e) => {
+        const input = e.target
+        const option = input.closest(".option")
+
+        if (input.value !== round.answer) {
+          // Wrong: mark it, rule it out, keep the timer running. Don't reveal the answer.
+          wrongTries++
+          option.classList.add("wrong")
+          input.disabled = true
+          input.checked = false
+          feedback.className = "wrong"
+          feedback.textContent = "✗ Try again"
+          return
+        }
+
+        // Correct: stop the timer, lock the question, offer Next.
+        const elapsed = stopTimer()
+        option.classList.add("correct")
+        feedback.className = "correct"
+        feedback.textContent = `✓ Correct! Time: ${fmtSeconds(elapsed)}`
+        question.disabled = true
+        timerEl.hidden = false
+        nextWrap.hidden = false
+        results.push({
+          design: currentDesign().name,
+          designId: designOrder[designIndex], // index into DESIGNS, for the results preview
+          ms: Math.round(elapsed),
+          wrongTries,
+        })
+      })
+
+      // ---------- Navigation ----------
+      const SCREENS = ["intro-screen", "briefing-screen", "table-screen", "results-screen"]
+
+      function showScreen(id) {
+        SCREENS.forEach((s) => ($(s).hidden = s !== id))
+        $("back").hidden = id === "intro-screen"
+        timerEl.hidden = true
+        if (id !== "table-screen") stopTimer()
+        window.scrollTo(0, 0)
+      }
+
+      function startGame() {
+        designIndex = 0
+        designOrder = shuffle(DESIGNS.map((_, i) => i)) // new random order per participant
+        round = null
+        results = []
+        showScreen("table-screen")
+        renderDesign()
+      }
+
+      // "Start game" and "Start again" go through the briefing; its "Start" begins the first table
+      $("start-game").addEventListener("click", () => showScreen("briefing-screen"))
+      $("restart").addEventListener("click", () => showScreen("briefing-screen"))
+      $("begin").addEventListener("click", startGame)
+      $("back").addEventListener("click", () => showScreen("intro-screen"))
+
+      nextBtn.addEventListener("click", () => {
+        if (designIndex < DESIGNS.length - 1) {
+          designIndex++
+          window.scrollTo(0, 0)
+          renderDesign()
+        } else {
+          renderResults()
+          showScreen("results-screen")
+        }
+      })
+
+      $("copy-results").addEventListener("click", async () => {
+        const lines = [
+          ["#", "Design", "Time (s)", "Wrong tries"].join("\t"),
+          ...results.map((r, i) => [i + 1, r.design, (r.ms / 1000).toFixed(1), r.wrongTries].join("\t")),
+        ]
+        const btn = $("copy-results")
+        try {
+          await navigator.clipboard.writeText(lines.join("\n"))
+          btn.textContent = "Copied ✓"
+        } catch {
+          btn.textContent = "Couldn't copy"
+        }
+        setTimeout(() => (btn.textContent = "Copy results"), 2000)
+      })
+    </script>
+  </body>
+</html>
